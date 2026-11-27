@@ -191,7 +191,11 @@
           }, '×'))
       )
     );
-    if (!state.settings.keywords.length) box.append(h('span', { class: 'muted' }, 'No keywords yet — add one to start.'));
+    if (!state.settings.keywords.length) box.append(h('span', { class: 'muted' }, 'No keywords yet — type one in the box here →'));
+    const search = $('searchInput');
+    search.placeholder = state.settings.keywords.length
+      ? 'Search loaded jobs… e.g. react "long term" -wordpress'
+      : 'Add a keyword first (box above), or type one here and press Enter';
   }
 
   $('keywordForm').addEventListener('submit', (e) => {
@@ -276,6 +280,19 @@
       renderList();
     }, 120);
   });
+  // Common mix-up: typing a keyword into the search bar. With no keywords yet,
+  // Enter in the search bar adds the text as a keyword instead.
+  $('searchInput').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || state.settings.keywords.length) return;
+    const text = e.target.value.trim();
+    if (!text) return;
+    e.preventDefault();
+    e.target.value = '';
+    state.search = '';
+    saveKeywords([text]);
+    showBanner(`Added "${text}" as a keyword. Jobs appear within a minute.`, 'ok');
+  });
+
   $('sortSelect').addEventListener('change', (e) => {
     state.sort = e.target.value;
     renderList();
@@ -327,7 +344,11 @@
       ...(shown.length
         ? shown.map(jobCard)
         : [h('p', { class: 'muted', style: 'padding:20px;text-align:center' },
-            state.jobs.length ? 'No jobs match your search and filters.' : 'No jobs yet. Add a keyword above — results appear within a minute.')])
+            state.jobs.length
+              ? 'No jobs match your search and filters.'
+              : state.settings.keywords.length
+                ? 'Looking for jobs… results appear within a minute.'
+                : 'No keywords yet. Type one in the "Add a keyword" box next to Keywords and press Enter.')])
     );
     $('countText').textContent = `Showing ${shown.length} of ${list.length} matching jobs (${state.jobs.length} total)`;
     $('showMore').hidden = list.length <= state.visible;
