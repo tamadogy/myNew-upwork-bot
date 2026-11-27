@@ -19,10 +19,11 @@ loadEnvFile(path.join(ROOT, '.env'));
 
 const env = process.env;
 const port = Number(env.PORT) || 3000;
-const isHosted = Boolean(env.RAILWAY_ENVIRONMENT || env.NODE_ENV === 'production');
+const isHosted = Boolean(env.RENDER || env.RAILWAY_ENVIRONMENT || env.NODE_ENV === 'production');
 
 const publicUrl = (
   env.PUBLIC_URL ||
+  env.RENDER_EXTERNAL_URL ||
   (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${port}`)
 ).replace(/\/+$/, '');
 
@@ -45,9 +46,12 @@ module.exports = {
   isHosted,
   publicUrl,
   dataDir: env.DATA_DIR || path.join(ROOT, 'data'),
+  mongoUri: env.MONGODB_URI || '',
+  mongoDb: env.MONGODB_DB || 'job_radar',
   dashboardUser: env.DASHBOARD_USER || 'admin',
   dashboardPassword,
-  sessionSecret: env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+  // If unset, a secret is generated once and kept in storage (see store.init).
+  sessionSecret: env.SESSION_SECRET || '',
   pollSeconds: Math.max(30, Number(env.POLL_SECONDS) || 60),
   dataSource: (env.DATA_SOURCE || (upworkConfigured ? 'upwork' : 'sample')).toLowerCase(),
   upwork: {

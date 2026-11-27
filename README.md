@@ -15,7 +15,37 @@ Until the Upwork API key is added, it runs on **sample data** so everything can 
 
 ---
 
-## Deploy on Railway
+## Deploy for free: Render + MongoDB Atlas + UptimeRobot (no card)
+
+Render's free web service sleeps after 15 minutes without visitors and wipes its disk on restart. So:
+**MongoDB Atlas** (free M0) stores the data, and **UptimeRobot** (free) visits `/healthz` every 5 minutes to keep it awake.
+
+### 1. MongoDB Atlas
+1. Sign up at mongodb.com/atlas → create a **free M0** cluster.
+2. **Database Access** → add a database user (username + password, letters and numbers only).
+3. **Network Access** → Add IP Address → **Allow access from anywhere** (`0.0.0.0/0`). Render has no fixed IP.
+4. **Connect → Drivers** → copy the connection string and put your DB user's password into it:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`
+
+### 2. Render
+1. Sign up at render.com with GitHub → **New → Web Service** → pick `myNew-upwork-bot`.
+2. Language **Node**, Build command `npm ci --omit=dev`, Start command `npm start`, Instance type **Free**.
+3. **Environment variables:**
+
+   | Variable | Value |
+   |---|---|
+   | `MONGODB_URI` | the Atlas connection string |
+   | `DASHBOARD_USER` | your login name, e.g. `admin` |
+   | `DASHBOARD_PASSWORD` | a long password, used only for this dashboard |
+   | `TELEGRAM_BOT_TOKEN` | token from @BotFather (optional) |
+   | `UPWORK_CLIENT_ID` / `UPWORK_CLIENT_SECRET` | once your Upwork key is approved |
+
+4. Click **Deploy**. Your address is shown at the top, e.g. `https://upwork-job-radar.onrender.com`.
+
+### 3. UptimeRobot
+Sign up at uptimerobot.com → **New monitor** → type **HTTP(s)**, URL `https://<your-render-address>/healthz`, interval **5 minutes**.
+
+## Deploy on Railway (paid, $5/month)
 
 1. **New service:** open your Railway project and choose **New → GitHub Repo → `myNew-upwork-bot`**.
 2. **Variables** (Service → Variables):
@@ -67,7 +97,7 @@ src/poller.js     checks Upwork every minute, stores jobs, sends alerts
 src/upwork.js     official Upwork API (OAuth2 + GraphQL job search)
 src/sample.js     sample jobs for testing
 src/telegram.js   Telegram bot (alerts + /link, /status, /pause, /resume)
-src/store.js      JSON storage in DATA_DIR
+src/store.js      storage: MongoDB (MONGODB_URI) or JSON files in DATA_DIR
 src/auth.js       password login + signed session cookie
 public/           dashboard (HTML, CSS, JS); filters.js is shared with the server
 ```

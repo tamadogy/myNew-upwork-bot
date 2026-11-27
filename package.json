@@ -9,9 +9,10 @@
     "dev": "node --watch src/server.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "dependencies": {
-    "express": "4.22.3"
+    "express": "4.22.3",
+    "mongodb": "7.8.0"
   }
 }

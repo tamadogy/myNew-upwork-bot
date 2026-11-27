@@ -177,8 +177,37 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error' });
 });
 
-app.listen(config.port, () => {
-  console.log(`[server] Upwork Job Radar on ${config.publicUrl} (port ${config.port}), data source: ${config.dataSource}`);
-  telegram.start(poller.publicStatus);
-  poller.start();
-});
+async function main() {
+  try {
+    await store.init();
+  } catch (err) {
+    console.error('FATAL: could not open storage:', err.message);
+    if (config.mongoUri) console.error('Check MONGODB_URI and that Atlas Network Access allows 0.0.0.0/0.');
+    process.exit(1);
+  }
+
+  const server = app.listen(config.port, () => {
+    console.log(`[server] Upwork Job Radar on ${config.publicUrl} (port ${config.port}), data source: ${config.dataSource}`);
+    telegram.start(poller.publicStatus);
+    poller.start();
+  });
+
+  // Hosts (Render, Railway) send SIGTERM on redeploy/restart: save everything first.
+  let stopping = false;
+  const shutdown = async (signal) => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`[server] ${signal} received, saving and shutting down`);
+    server.close();
+    try {
+      await store.close();
+    } catch (err) {
+      console.error('[server] error while saving:', err.message);
+    }
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+main();
