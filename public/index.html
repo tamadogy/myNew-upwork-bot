@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Radar</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span id="liveDot" class="dot"></span>
+      <strong>Job Radar</strong>
+      <span id="sourceBadge" class="badge"></span>
+    </div>
+    <div id="statusText" class="status muted">Loading…</div>
+    <div class="top-actions">
+      <button id="refreshBtn" class="btn" type="button">Refresh now</button>
+      <button id="settingsBtn" class="btn" type="button">Settings</button>
+      <form method="post" action="/logout"><button class="btn ghost" type="submit">Log out</button></form>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="controls">
+    <div class="keywords">
+      <span class="label">Keywords</span>
+      <div id="keywordChips" class="chips"></div>
+      <form id="keywordForm" class="keyword-form">
+        <input id="keywordInput" placeholder="Add a keyword, press Enter" maxlength="80" autocomplete="off">
+      </form>
+    </div>
+    <div class="searchrow">
+      <input id="searchInput" type="search" placeholder='Search jobs… e.g. react "long term" -wordpress' autocomplete="off">
+      <select id="sortSelect" aria-label="Sort">
+        <option value="newest">Newest first</option>
+        <option value="budget">Highest budget</option>
+        <option value="spent">Client spent most</option>
+        <option value="proposals">Fewest proposals</option>
+      </select>
+      <button id="filtersToggle" class="btn" type="button">Filters <span id="filterCount" class="count"></span></button>
+    </div>
+  </section>
+
+  <main class="layout">
+    <aside id="filtersPanel" class="filters">
+      <div class="filters-head">
+        <strong>Filters</strong>
+        <button id="resetFilters" class="link" type="button">Reset</button>
+      </div>
+      <p class="hint">Filters also decide which jobs are sent to Telegram.</p>
+
+      <fieldset>
+        <legend>Job type</legend>
+        <label class="inline"><input type="radio" name="jobType" value="any"> Any</label>
+        <label class="inline"><input type="radio" name="jobType" value="hourly"> Hourly</label>
+        <label class="inline"><input type="radio" name="jobType" value="fixed"> Fixed price</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fixed budget (USD)</legend>
+        <div class="range">
+          <input type="number" min="0" data-f="fixedMin" placeholder="Min">
+          <span>–</span>
+          <input type="number" min="0" data-f="fixedMax" placeholder="Max">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Hourly rate (USD/hr)</legend>
+        <div class="range">
+          <input type="number" min="0" data-f="hourlyMin" placeholder="Min">
+          <span>–</span>
+          <input type="number" min="0" data-f="hourlyMax" placeholder="Max">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Experience level</legend>
+        <label class="inline"><input type="checkbox" name="experience" value="ENTRY"> Entry</label>
+        <label class="inline"><input type="checkbox" name="experience" value="INTERMEDIATE"> Intermediate</label>
+        <label class="inline"><input type="checkbox" name="experience" value="EXPERT"> Expert</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Client</legend>
+        <label class="inline"><input type="checkbox" data-f="paymentVerifiedOnly"> Payment verified only</label>
+        <label>Min. total spent (USD) <input type="number" min="0" data-f="minClientSpent" placeholder="Any"></label>
+        <label>Min. hires <input type="number" min="0" data-f="minClientHires" placeholder="Any"></label>
+        <label>Min. rating
+          <select data-f="minClientRating">
+            <option value="">Any</option>
+            <option value="3">3.0+</option>
+            <option value="4">4.0+</option>
+            <option value="4.5">4.5+</option>
+            <option value="4.8">4.8+</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Competition &amp; age</legend>
+        <label>Max. proposals
+          <select data-f="maxProposals">
+            <option value="">Any</option>
+            <option value="5">Less than 5</option>
+            <option value="10">10 or fewer</option>
+            <option value="15">15 or fewer</option>
+            <option value="20">20 or fewer</option>
+            <option value="50">50 or fewer</option>
+          </select>
+        </label>
+        <label>Posted within
+          <select data-f="postedWithinHours">
+            <option value="">Any time</option>
+            <option value="1">Last hour</option>
+            <option value="3">Last 3 hours</option>
+            <option value="6">Last 6 hours</option>
+            <option value="12">Last 12 hours</option>
+            <option value="24">Last 24 hours</option>
+            <option value="72">Last 3 days</option>
+            <option value="168">Last 7 days</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Location &amp; words</legend>
+        <label>Only these countries <input data-f="countriesInclude" data-list placeholder="e.g. United States, Canada"></label>
+        <label>Hide these countries <input data-f="countriesExclude" data-list placeholder="e.g. India"></label>
+        <label>Hide jobs containing <input data-f="excludeWords" data-list placeholder="e.g. wordpress, unpaid"></label>
+      </fieldset>
+      <p id="filtersSaved" class="hint saved" hidden>Saved</p>
+    </aside>
+
+    <section class="list" aria-label="Jobs">
+      <div class="list-head">
+        <span id="countText" class="muted"></span>
+        <button id="markRead" class="link" type="button">Mark all as read</button>
+      </div>
+      <div id="jobList"></div>
+      <button id="showMore" class="btn wide" type="button" hidden>Show more</button>
+    </section>
+
+    <article id="detail" class="detail" aria-live="polite">
+      <div class="empty muted">Select a job to see the full description and client details.</div>
+    </article>
+  </main>
+
+  <div id="drawerBackdrop" class="backdrop" hidden></div>
+  <aside id="settingsDrawer" class="drawer" hidden aria-label="Settings">
+    <div class="drawer-head">
+      <strong>Settings</strong>
+      <button id="closeSettings" class="btn ghost" type="button">Close</button>
+    </div>
+    <div id="settingsBody"></div>
+  </aside>
+
+  <script src="/assets/filters.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
