@@ -11,7 +11,9 @@ A private dashboard that checks Upwork every minute for jobs matching your keywo
 - **Telegram alerts** for every new job that passes your filters
 - **Password login**, so only you can see it
 
-Until the Upwork API key is added, it runs on **sample data** so everything can be tested.
+Until Upwork is connected, it runs on **sample data** so everything can be tested. For real jobs you
+can either read Upwork's **job-alert emails** (no API key needed — see below) or connect the
+**official Upwork API** once your key is approved.
 
 ---
 
@@ -38,6 +40,7 @@ Render's free web service sleeps after 15 minutes without visitors and wipes its
    | `DASHBOARD_USER` | your login name, e.g. `admin` |
    | `DASHBOARD_PASSWORD` | a long password, used only for this dashboard |
    | `TELEGRAM_BOT_TOKEN` | token from @BotFather (optional) |
+   | `EMAIL_USER` / `EMAIL_PASSWORD` | inbox + Gmail App Password, for real jobs without an API key (see below) |
    | `UPWORK_CLIENT_ID` / `UPWORK_CLIENT_SECRET` | once your Upwork key is approved |
 
 4. Click **Deploy**. Your address is shown at the top, e.g. `https://upwork-job-radar.onrender.com`.
@@ -71,6 +74,37 @@ Sign up at uptimerobot.com → **New monitor** → type **HTTP(s)**, URL `https:
 3. Bot commands: `/status`, `/pause`, `/resume`, `/unlink`.
 
 The first check for a newly added keyword stores the jobs already posted without alerting you, so you don't get 50 messages at once. After that, every new job that passes your filters is sent.
+
+## Get real jobs without the API key: email alerts
+
+Upwork's API key needs approval (days to weeks). Meanwhile, Upwork will **email you job alerts**
+for your saved searches, and this bot can read those emails and show the jobs — no key, no login,
+no scraping. This is the same approach paid tools use so they can say "no Upwork credentials needed".
+
+### 1. Turn on Upwork job alerts
+1. Log into Upwork and search for a keyword you want (e.g. `AI automation`).
+2. Click **Save search** and enable **email notifications** (choose **Instant** if offered).
+3. Repeat for each keyword. The alerts arrive at your Upwork account email.
+
+### 2. Create a Gmail App Password (if alerts go to a Gmail inbox)
+An App Password is a 16-character code just for this app — not your real Google password, and
+revocable anytime.
+1. Open https://myaccount.google.com/security and turn on **2-Step Verification**.
+2. Open https://myaccount.google.com/apppasswords → name it `upwork bot` → **Create**.
+3. Copy the 16-character code (looks like `abcd efgh ijkl mnop`).
+
+### 3. Add it in Render → Environment
+| Variable | Value |
+|---|---|
+| `EMAIL_USER` | the inbox address, e.g. `you@gmail.com` |
+| `EMAIL_PASSWORD` | the 16-char App Password (no spaces needed, but spaces are fine) |
+
+Save; Render redeploys. The badge switches from **SAMPLE DATA** to live email-sourced jobs.
+For a non-Gmail inbox, also set `EMAIL_HOST` (and `EMAIL_PORT`/`EMAIL_SECURE` if needed).
+
+**Note:** email alerts are as fast as Upwork sends them (often minutes), not every minute like the
+API. The first check loads recent jobs without alerting; after that, each new job that passes your
+filters is sent to Telegram.
 
 ## Connect Upwork (when the API key is approved)
 

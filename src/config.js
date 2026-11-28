@@ -41,6 +41,14 @@ const upworkClientId = env.UPWORK_CLIENT_ID || '';
 const upworkClientSecret = env.UPWORK_CLIENT_SECRET || '';
 const upworkConfigured = Boolean(upworkClientId && upworkClientSecret);
 
+// Email job-alert reader (reads Upwork alert emails from an IMAP inbox).
+const emailUser = env.EMAIL_USER || '';
+const emailPassword = env.EMAIL_PASSWORD || '';
+const emailConfigured = Boolean(emailUser && emailPassword);
+
+// Decide the data source: explicit DATA_SOURCE wins, else Upwork key, else email, else sample.
+const autoSource = upworkConfigured ? 'upwork' : emailConfigured ? 'email' : 'sample';
+
 module.exports = {
   port,
   isHosted,
@@ -53,12 +61,21 @@ module.exports = {
   // If unset, a secret is generated once and kept in storage (see store.init).
   sessionSecret: env.SESSION_SECRET || '',
   pollSeconds: Math.max(30, Number(env.POLL_SECONDS) || 60),
-  dataSource: (env.DATA_SOURCE || (upworkConfigured ? 'upwork' : 'sample')).toLowerCase(),
+  dataSource: (env.DATA_SOURCE || autoSource).toLowerCase(),
   upwork: {
     configured: upworkConfigured,
     clientId: upworkClientId,
     clientSecret: upworkClientSecret,
     redirectUri: env.UPWORK_REDIRECT_URI || `${publicUrl}/callback`,
+  },
+  email: {
+    configured: emailConfigured,
+    host: env.EMAIL_HOST || 'imap.gmail.com',
+    port: Number(env.EMAIL_PORT) || 993,
+    secure: env.EMAIL_SECURE ? env.EMAIL_SECURE !== 'false' : true,
+    user: emailUser,
+    password: emailPassword,
+    mailbox: env.EMAIL_MAILBOX || 'INBOX',
   },
   telegram: {
     token: env.TELEGRAM_BOT_TOKEN || '',

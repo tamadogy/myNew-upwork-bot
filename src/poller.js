@@ -4,6 +4,7 @@ const { EventEmitter } = require('events');
 const config = require('./config');
 const store = require('./store');
 const upwork = require('./upwork');
+const email = require('./email');
 const sample = require('./sample');
 const telegram = require('./telegram');
 const { matchesFilters } = require('../public/assets/filters.js');
@@ -23,7 +24,9 @@ const status = {
 };
 
 function sourceModule() {
-  return config.dataSource === 'upwork' ? upwork : sample;
+  if (config.dataSource === 'upwork') return upwork;
+  if (config.dataSource === 'email') return email;
+  return sample;
 }
 
 function publicStatus() {
@@ -46,6 +49,10 @@ async function pollOnce() {
     }
     if (config.dataSource === 'upwork' && !upwork.isConnected()) {
       status.message = 'Upwork is not connected yet. Open Settings → Connect Upwork.';
+      return;
+    }
+    if (config.dataSource === 'email' && !email.isConfigured()) {
+      status.message = 'Email reader is not configured. Set EMAIL_USER and EMAIL_PASSWORD.';
       return;
     }
 
